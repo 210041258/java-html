@@ -1,250 +1,440 @@
-/* Body styling */
-body {
-  width: 1200px;
-  margin: 0 auto;
-    background-color: #280063;  /* Deep purple background */
-    color: white;  /* White text for good contrast */
-    font-family: 'Helvetica Neue', sans-serif;  /* Smooth sans-serif font */
-    font-size: 16px;  /* Slightly larger text */
-    line-height: 1.5;  /* Better line spacing for readability */
-    -webkit-text-size-adjust: 100%;
+/* ============================================================
+   Design tokens
+   ============================================================ */
+:root {
+    /* Brand — purple */
+    --purple-900: #280063;
+    --purple-600: #6A0DAD;
+    --purple-300: #9C27B0;
 
+    /* Accent — green */
+    --green-700: #388E3C;
+    --green-600: #28a745;
+    --green-500: #4CAF50;
+
+    /* Semantic */
+    --danger-600: #d12d4f;
+    --danger-700: #d9293b;
+
+    /* Neutrals */
+    --white:  #FFFFFF;
+    --gray-50:  #f8f9fa;
+    --gray-100: #f1f1f1;
+    --gray-200: #e9ecef;
+    --gray-300: #ddd;
+    --gray-400: #ced4da;
+    --gray-700: #333333;
+
+    /* Surface */
+    --bg-page:    var(--purple-900);
+    --bg-content: #d09f9f;
+    --text-on-dark: var(--white);
+    --text-body:  var(--gray-700);
+
+    /* Shape */
+    --radius-sm: 5px;
+    --radius-md: 10px;
+    --radius-lg: 20px;
+    --radius-pill: 25px;
+
+    /* Motion */
+    --t-fast: 200ms ease;
+    --t-mid:  300ms ease;
+    --t-slow: 500ms ease-in-out;
+
+    /* Layout */
+    --container-max: 1200px;
+
+    /* Focus ring */
+    --focus-ring: 0 0 0 3px rgba(40, 0, 99, 0.35);
+
+    /* Fonts */
+    --font-sans: 'Helvetica Neue', Helvetica, Arial, sans-serif;
 }
+
+/* ============================================================
+   Reset / base
+   ============================================================ */
+*,
+*::before,
+*::after {
+    box-sizing: border-box;
+}
+
+html {
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+}
+
+body {
+    margin: 0;
+    background-color: var(--bg-page);
+    color: var(--text-on-dark);
+    font-family: var(--font-sans);
+    font-size: 16px;
+    line-height: 1.5;
+    /* NOTE: 1200px fixed width removed — see "container" below */
+}
+
 th {
-  text-align: -webkit-match-parent;
+    /* -webkit-match-parent is non-standard. 'start' is RTL-safe and standard. */
+    text-align: start;
 }
-/* Container with some margin and padding */
+
+/* ============================================================
+   Layout
+   ============================================================ */
 .container {
+    width: 100%;
+    max-width: var(--container-max);
+    margin-inline: auto;
     margin-top: 30px;
     padding: 20px;
 }
 
-/* Rounded corners for elements */
 .rounded-corners {
-    border-radius: 20px;
+    border-radius: var(--radius-lg);
 }
 
-/* Styling for list items, with hover effects */
-.list-group-item {
-    cursor: pointer;
-    transition: background-color 0.3s ease, transform 0.2s ease;
-}
-
-.list-group-item:hover {
-    background-color: #e9ecef; /* Light gray on hover */
-    transform: scale(1.02); /* Slight zoom effect */
-}
-  /* Styling the content area */
-  #content-area {
+/* ============================================================
+   Content area
+   ============================================================ */
+#content-area {
     width: 100%;
     margin: 20px auto;
     padding: 20px;
-    border-radius: 10px;
-    background-color: #d09f9f;
-    box-shadow: 0 0 10px rgba(0, 0, 0, 0.1);
+    border-radius: var(--radius-md);
+    background-color: var(--bg-content);
+    box-shadow: 0 0 10px rgba(0, 0, 0, 0.10);
     text-align: center;
-    animation: fadeIn 1s ease-in-out; /* Animation on load */
-  }
+    animation: fadeInUp var(--t-slow) both;
+    transition:
+        opacity    var(--t-slow),
+        transform  var(--t-slow);
+}
 
-  /* Fade-in animation for smooth appearance */
-  @keyframes fadeIn {
-    0% {
-      opacity: 0;
-      transform: translateY(20px);
-    }
-    100% {
-      opacity: 1;
-      transform: translateY(0);
-    }
-  }
-  #content-area {
-    transition: opacity 0.5s ease-in-out, transform 0.5s ease-in-out;
-  }
-  /* Styling the table */
-  table {
+/* ============================================================
+   List items
+   ============================================================ */
+.list-group-item {
+    cursor: pointer;
+    transition:
+        background-color var(--t-mid),
+        transform        var(--t-fast);
+}
+
+.list-group-item:hover {
+    background-color: var(--gray-200);
+    transform: scale(1.02);
+}
+
+.list-group-item:focus-visible {
+    outline: none;
+    box-shadow: var(--focus-ring);
+}
+
+/* ============================================================
+   Table — generic
+   ============================================================ */
+table {
     width: 100%;
     border-collapse: collapse;
     margin-bottom: 20px;
-    animation: slideIn 0.5s ease-in-out;
-  }
+    animation: slideIn 500ms ease-in-out both;
+}
 
-  @keyframes slideIn {
-    0% {
-      transform: translateX(-50%);
-      opacity: 0;
-    }
-    100% {
-      transform: translateX(0);
-      opacity: 1;
-    }
-  }
-
-  th, td {
+th,
+td {
     padding: 10px;
     text-align: center;
     font-size: 16px;
-  }
+}
 
-  th {
-    background-color: #4CAF50; /* Green background for header */
-    color: white;
+th {
+    background-color: var(--green-500);
+    color: var(--white);
     font-weight: bold;
-  }
+}
 
-  td {
-    background-color: #fff;
-    color: #333;
-    animation: fadeIn 1s ease-in-out;
-  }
+td {
+    background-color: var(--white);
+    color: var(--text-body);
+}
 
-  /* Button styling */
-  button {
-    width: 45%;
-    padding: 10px 0;
-    margin: 5px 5px;
-    border: none;
-    border-radius: 5px;
-    color: white;
-    background-color: #4CAF50;
-    cursor: pointer;
-    transition: background-color 0.3s ease;
-    font-size: 14px;
-    animation: fadeInUp 0.5s ease-in-out;
-  }
+/* Rows fade in as a group — not per cell */
+tbody tr {
+    animation: fadeInUp 400ms ease-out both;
+}
 
-  button:hover {
-    background-color: #388E3C;
-  }
-
-  /* Fade-in animation with upward movement */
-  @keyframes fadeInUp {
-    0% {
-      opacity: 0;
-      transform: translateY(20px);
-    }
-    100% {
-      opacity: 1;
-      transform: translateY(0);
-    }
-  }
-
-  /* Input textbox styling */
-  .styled-input {
-    width: 100%;
-    padding: 10px;
-    margin: 10px 0;
-    box-sizing: border-box;
-    border: 2px solid #4CAF50;
-    border-radius: 5px;
-    font-size: 16px;
-    animation: fadeIn 1s ease-in-out;
-  }
-/* Table responsiveness */
 .table-responsive {
     overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
 }
 
-/* Fade-out animation */
-@keyframes fadeOut {
-    from {
-        opacity: 1;
-    }
-    to {
-        opacity: 0;
-        display: none;
-    }
-}
-
-/* Logout Button styling */
-#logoutBtn {
-    transition: all 0.3s ease;
-    background-color: #d12d4f; /* Default red background */
-    border: none;
-    color: white;
-    padding: 10px 20px;
-    border-radius: 5px;
-    font-size: 16px;
-    font-weight: bold;
-}
-
-#logoutBtn:hover {
-    background-color: #d9293b;  /* Darker red on hover */
-    transform: scale(1.02);  /* Subtle zoom effect */
-}
-
-/* Styling for the table */
+/* ============================================================
+   Table — .table variant (Bootstrap-like)
+   ============================================================ */
 .table {
     width: 100%;
-    border-radius: 10px;
-    border-collapse: collapse;
     margin-top: 20px;
+    border-collapse: collapse;
+    border-radius: var(--radius-md);
+    overflow: hidden;
 }
 
-.table th, .table td {
+.table th,
+.table td {
     padding: 15px;
     text-align: center;
-    border: 1px solid #ddd;  /* Light border for table cells */
+    border: 1px solid var(--gray-300);
 }
 
 .table th {
-    background-color: #f8f9fa;
-    color: #333;
+    background-color: var(--gray-50);
+    color: var(--text-body);
     font-weight: bold;
 }
 
 .table td {
-    background-color: #fff;
-    color: #333;
+    background-color: var(--white);
+    color: var(--text-body);
 }
 
-.table tr:hover {
-    background-color: #f1f1f1;  /* Light gray on row hover */
+.table tr:hover td {
+    background-color: var(--gray-100);
 }
 
-/* Search box styling */
+/* ============================================================
+   Buttons
+   ============================================================ */
+button {
+    padding: 10px 20px;
+    border: none;
+    border-radius: var(--radius-sm);
+    color: var(--white);
+    background-color: var(--green-500);
+    cursor: pointer;
+    font-size: 16px;
+    font-family: inherit;
+    transition:
+        background-color var(--t-mid),
+        transform        var(--t-fast),
+        box-shadow       var(--t-fast);
+}
+
+button:hover {
+    background-color: var(--green-700);
+}
+
+button:focus-visible {
+    outline: none;
+    box-shadow: var(--focus-ring);
+}
+
+button:active {
+    transform: translateY(1px);
+}
+
+button:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+    transform: none;
+}
+
+/* Two-per-row helper button. Width belongs to a layout class,
+   not to bare <button> — otherwise #logoutBtn / #addBalanceBtn
+   inherit width:45% and break. */
+.btn-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    justify-content: center;
+}
+
+.btn-row > button {
+    flex: 1 1 45%;
+}
+
+/* ============================================================
+   Inputs
+   ============================================================ */
+.styled-input {
+    width: 100%;
+    padding: 10px;
+    margin: 10px 0;
+    border: 2px solid var(--green-500);
+    border-radius: var(--radius-sm);
+    font-size: 16px;
+    font-family: inherit;
+    color: var(--text-body);
+    background-color: var(--white);
+    transition:
+        border-color var(--t-fast),
+        box-shadow   var(--t-fast);
+}
+
+.styled-input:focus {
+    outline: none;
+    border-color: var(--green-700);
+    box-shadow: 0 0 0 3px rgba(76, 175, 80, 0.25);
+}
+
+input.form-control {
+    box-shadow: 0 2px 5px rgba(0, 0, 0, 0.10);
+}
+
+/* ============================================================
+   Search box
+   ============================================================ */
 #searchBox {
     max-width: 400px;
     margin: 0 auto;
     padding: 10px;
-    border-radius: 25px;
-    border: 1px solid #ced4da;
+    border-radius: var(--radius-pill);
+    border: 1px solid var(--gray-400);
     font-size: 16px;
+    font-family: inherit;
+    color: var(--text-body);
+    transition:
+        border-color var(--t-fast),
+        box-shadow   var(--t-fast);
 }
 
 #searchBox:focus {
     outline: none;
-    border-color: #280063; /* Purple border on focus */
+    border-color: var(--purple-900);
+    box-shadow: var(--focus-ring);
 }
 
-/* Add a subtle shadow to input fields */
-input.form-control {
-    box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
-}
-
-/* Customizing the 'Add Balance' button */
-#addBalanceBtn {
-    background-color: #28a745;  /* Green background */
-    color: white;
+/* ============================================================
+   Logout button
+   ============================================================ */
+#logoutBtn {
+    background-color: var(--danger-600);
+    border: none;
+    color: var(--white);
     padding: 10px 20px;
-    border-radius: 5px;
+    border-radius: var(--radius-sm);
+    font-size: 16px;
+    font-weight: bold;
+    transition:
+        background-color var(--t-mid),
+        transform        var(--t-fast);
+}
+
+#logoutBtn:hover {
+    background-color: var(--danger-700);
+    transform: scale(1.02);
+}
+
+#logoutBtn:focus-visible {
+    outline: none;
+    box-shadow: var(--focus-ring);
+}
+
+/* ============================================================
+   Add Balance button
+   ============================================================ */
+#addBalanceBtn {
+    background-color: var(--green-600);
+    color: var(--white);
+    padding: 10px 20px;
+    border-radius: var(--radius-sm);
     border: none;
     font-size: 16px;
-    transition: all 0.5s ease;
+    font-weight: 600;
+    transition:
+        background-color 300ms ease,
+        transform        var(--t-fast);
 }
 
 #addBalanceBtn:hover {
-    background-color: #218838; /* Darker green on hover */
-    transform: scale(1.02);  /* Subtle zoom effect */
+    background-color: var(--green-700);
+    transform: scale(1.02);
 }
 
-/* Responsive Table Styling for smaller screens */
+#addBalanceBtn:focus-visible {
+    outline: none;
+    box-shadow: var(--focus-ring);
+}
+
+/* ============================================================
+   Animations
+   ============================================================ */
+@keyframes fadeInUp {
+    from {
+        opacity: 0;
+        transform: translateY(20px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+@keyframes slideIn {
+    from {
+        opacity: 0;
+        transform: translateX(-50%);
+    }
+    to {
+        opacity: 1;
+        transform: translateX(0);
+    }
+}
+
+/* fadeOut — the original had 'display: none' inside the keyframe.
+   display is not animatable, so it snaps. Use opacity + visibility. */
+@keyframes fadeOut {
+    from {
+        opacity: 1;
+        visibility: visible;
+    }
+    to {
+        opacity: 0;
+        visibility: hidden;
+    }
+}
+
+/* Helper classes to trigger the animations imperatively */
+.is-fading-out {
+    animation: fadeOut 300ms ease-in forwards;
+}
+
+/* ============================================================
+   Accessibility — reduced motion
+   ============================================================ */
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+    }
+}
+
+/* ============================================================
+   Responsive
+   ============================================================ */
 @media (max-width: 768px) {
-    .table th, .table td {
+    .table th,
+    .table td {
         padding: 10px;
     }
 
     #searchBox {
         width: 100%;
+        max-width: none;
         margin: 10px 0;
+    }
+
+    .btn-row > button {
+        flex: 1 1 100%;
+    }
+
+    #content-area {
+        padding: 12px;
     }
 }
