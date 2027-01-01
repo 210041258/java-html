@@ -1,250 +1,662 @@
-/* Body styling */
+/* ============================================================
+ * IUTIAN Book Shop — Administrator Dashboard
+ * styles.css · v2
+ *
+ * Load order:
+ *   Bootstrap 5 CSS  →  this file
+ * Optional:
+ *   <button id="themeToggle">🌓</button>  (adds light/dark switch)
+ * ============================================================ */
+
+/* ============================================================
+ * 1. Tokens — brand + semantic, light + dark
+ * ============================================================ */
+:root {
+  /* --- Brand (unchanged in both themes) --- */
+  --iutian-purple:        #280063;
+  --iutian-purple-mid:    #6a0dad;
+  --iutian-purple-light:  #f4ecff;
+
+  /* --- Semantic --- */
+  --iutian-success:       #28a745;
+  --iutian-success-dark:  #218838;
+  --iutian-success-soft:  #d4edda;
+  --iutian-danger:        #d12d4f;
+  --iutian-danger-dark:   #a91f36;
+  --iutian-danger-soft:   #f8d7da;
+  --iutian-warning:       #ffc107;
+  --iutian-warning-soft:  #fff3cd;
+  --iutian-info:          #0dcaf0;
+  --iutian-info-soft:     #d1ecf1;
+
+  /* --- Radius / type / motion --- */
+  --iutian-radius:        12px;
+  --iutian-radius-sm:     6px;
+  --iutian-radius-pill:   999px;
+
+  --iutian-font: -apple-system, BlinkMacSystemFont, 'Segoe UI',
+                 'Helvetica Neue', Arial, sans-serif;
+
+  --iutian-transition: background-color .2s ease,
+                       border-color     .2s ease,
+                       box-shadow       .2s ease,
+                       color            .2s ease,
+                       transform        .2s ease;
+
+  /* --- Header height — used by sticky table thead --- */
+  --iutian-header-h: 64px;
+
+  /* Tells the browser what color-scheme the native controls (scrollbars,
+     date pickers, autofill) should use. */
+  color-scheme: light;
+}
+
+/* Dark tokens — applied by system preference OR explicit toggle */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --iutian-purple:        #1a0040;
+    --iutian-purple-light:  #2a1a4d;
+
+    --iutian-surface:       #1e1e24;
+    --iutian-surface-alt:   #2a2a33;
+    --iutian-border:        #3a3a44;
+    --iutian-text:          #e9ecef;
+    --iutian-text-muted:    #adb5bd;
+
+    --iutian-success-soft:  #1e3d2a;
+    --iutian-danger-soft:   #4a1f28;
+    --iutian-warning-soft:  #4a3d1a;
+    --iutian-info-soft:     #1a3a44;
+
+    color-scheme: dark;
+  }
+}
+
+/* Explicit manual override (toggle button writes data-theme="dark") */
+:root[data-theme="dark"] {
+  --iutian-purple:        #1a0040;
+  --iutian-purple-light:  #2a1a4d;
+
+  --iutian-surface:       #1e1e24;
+  --iutian-surface-alt:   #2a2a33;
+  --iutian-border:        #3a3a44;
+  --iutian-text:          #e9ecef;
+  --iutian-text-muted:    #adb5bd;
+
+  --iutian-success-soft:  #1e3d2a;
+  --iutian-danger-soft:   #4a1f28;
+  --iutian-warning-soft:  #4a3d1a;
+  --iutian-info-soft:     #1a3a44;
+
+  color-scheme: dark;
+}
+
+/* Default (light) surface/text tokens — declared here so they can be
+ * overridden by the :root[dark] blocks above. */
+:root,
+:root[data-theme="light"] {
+  --iutian-surface:       #ffffff;
+  --iutian-surface-alt:   #f8f9fa;
+  --iutian-border:        #dee2e6;
+  --iutian-text:          #212529;
+  --iutian-text-muted:    #6c757d;
+}
+
+/* ============================================================
+ * 2. Base
+ * ============================================================ */
+html { font-size: 16px; }
+html, body { margin: 0; padding: 0; }
+
 body {
-  width: 1200px;
+  width: 100%;
+  max-width: 1200px;
   margin: 0 auto;
-    background-color: #280063;  /* Deep purple background */
-    color: white;  /* White text for good contrast */
-    font-family: 'Helvetica Neue', sans-serif;  /* Smooth sans-serif font */
-    font-size: 16px;  /* Slightly larger text */
-    line-height: 1.5;  /* Better line spacing for readability */
-    -webkit-text-size-adjust: 100%;
+  min-height: 100vh;
+  padding: 0 1rem;
+  background-color: var(--iutian-purple);
+  color: #fff;
+  font-family: var(--iutian-font);
+  font-size: 1rem;
+  line-height: 1.5;
+  -webkit-text-size-adjust: 100%;
+  box-sizing: border-box;
+  transition: background-color .3s ease;
+}
 
+/* Focus ring — visible on every keyboard-focusable element by default.
+ * Individual components may refine it. */
+:focus-visible {
+  outline: 2px solid var(--iutian-purple-mid);
+  outline-offset: 2px;
 }
-th {
-  text-align: -webkit-match-parent;
-}
-/* Container with some margin and padding */
+
+/* ============================================================
+ * 3. Layout
+ * ============================================================ */
 .container {
-    margin-top: 30px;
-    padding: 20px;
+  margin-top: 30px;
+  padding: 20px;
 }
 
-/* Rounded corners for elements */
 .rounded-corners {
-    border-radius: 20px;
+  border-radius: var(--iutian-radius);
 }
 
-/* Styling for list items, with hover effects */
+/* Sticky header — wrap the top of the dashboard in
+ * <header class="dashboard-header">…</header> to keep it pinned. */
+.dashboard-header {
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 12px 16px;
+  background-color: var(--iutian-purple);
+  border-bottom: 1px solid rgba(255, 255, 255, .08);
+  backdrop-filter: blur(6px);
+}
+.dashboard-header h3 {
+  margin: 0;
+  font-size: 1.25rem;
+}
+
+/* ============================================================
+ * 4. Nav list — Bootstrap .list-group skin
+ * ============================================================ */
 .list-group-item {
-    cursor: pointer;
-    transition: background-color 0.3s ease, transform 0.2s ease;
+  cursor: pointer;
+  border-radius: var(--iutian-radius-sm);
+  transition: var(--iutian-transition);
 }
 
-.list-group-item:hover {
-    background-color: #e9ecef; /* Light gray on hover */
-    transform: scale(1.02); /* Slight zoom effect */
-}
-  /* Styling the content area */
-  #content-area {
-    width: 100%;
-    margin: 20px auto;
-    padding: 20px;
-    border-radius: 10px;
-    background-color: #d09f9f;
-    box-shadow: 0 0 10px rgba(0, 0, 0, 0.1);
-    text-align: center;
-    animation: fadeIn 1s ease-in-out; /* Animation on load */
-  }
-
-  /* Fade-in animation for smooth appearance */
-  @keyframes fadeIn {
-    0% {
-      opacity: 0;
-      transform: translateY(20px);
-    }
-    100% {
-      opacity: 1;
-      transform: translateY(0);
-    }
-  }
-  #content-area {
-    transition: opacity 0.5s ease-in-out, transform 0.5s ease-in-out;
-  }
-  /* Styling the table */
-  table {
-    width: 100%;
-    border-collapse: collapse;
-    margin-bottom: 20px;
-    animation: slideIn 0.5s ease-in-out;
-  }
-
-  @keyframes slideIn {
-    0% {
-      transform: translateX(-50%);
-      opacity: 0;
-    }
-    100% {
-      transform: translateX(0);
-      opacity: 1;
-    }
-  }
-
-  th, td {
-    padding: 10px;
-    text-align: center;
-    font-size: 16px;
-  }
-
-  th {
-    background-color: #4CAF50; /* Green background for header */
-    color: white;
-    font-weight: bold;
-  }
-
-  td {
-    background-color: #fff;
-    color: #333;
-    animation: fadeIn 1s ease-in-out;
-  }
-
-  /* Button styling */
-  button {
-    width: 45%;
-    padding: 10px 0;
-    margin: 5px 5px;
-    border: none;
-    border-radius: 5px;
-    color: white;
-    background-color: #4CAF50;
-    cursor: pointer;
-    transition: background-color 0.3s ease;
-    font-size: 14px;
-    animation: fadeInUp 0.5s ease-in-out;
-  }
-
-  button:hover {
-    background-color: #388E3C;
-  }
-
-  /* Fade-in animation with upward movement */
-  @keyframes fadeInUp {
-    0% {
-      opacity: 0;
-      transform: translateY(20px);
-    }
-    100% {
-      opacity: 1;
-      transform: translateY(0);
-    }
-  }
-
-  /* Input textbox styling */
-  .styled-input {
-    width: 100%;
-    padding: 10px;
-    margin: 10px 0;
-    box-sizing: border-box;
-    border: 2px solid #4CAF50;
-    border-radius: 5px;
-    font-size: 16px;
-    animation: fadeIn 1s ease-in-out;
-  }
-/* Table responsiveness */
-.table-responsive {
-    overflow-x: auto;
+/* Hover only when NOT active — otherwise it wipes the active color */
+.list-group-item:not(.active):hover {
+  background-color: var(--iutian-surface-alt);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, .08);
 }
 
-/* Fade-out animation */
-@keyframes fadeOut {
-    from {
-        opacity: 1;
-    }
-    to {
-        opacity: 0;
-        display: none;
-    }
+/* Active state — purple, not Bootstrap's blue */
+.list-group-item.active {
+  background-color: var(--iutian-purple-mid);
+  border-color:     var(--iutian-purple-mid);
+  color: #fff;
+  font-weight: 600;
+  box-shadow: 0 2px 8px rgba(106, 13, 173, .35);
 }
 
-/* Logout Button styling */
-#logoutBtn {
-    transition: all 0.3s ease;
-    background-color: #d12d4f; /* Default red background */
-    border: none;
-    color: white;
-    padding: 10px 20px;
-    border-radius: 5px;
-    font-size: 16px;
-    font-weight: bold;
+/* Active state stays readable on hover */
+.list-group-item.active:hover {
+  background-color: var(--iutian-purple-mid);
+  color: #fff;
 }
 
-#logoutBtn:hover {
-    background-color: #d9293b;  /* Darker red on hover */
-    transform: scale(1.02);  /* Subtle zoom effect */
+/* ============================================================
+ * 5. Content area
+ * ============================================================ */
+#content-area {
+  width: 100%;
+  margin: 20px auto;
+  padding: 20px;
+  border-radius: var(--iutian-radius);
+  background-color: var(--iutian-purple-light);
+  color: var(--iutian-text);
+  box-shadow: 0 0 10px rgba(0, 0, 0, .1);
+  animation: fadeIn .4s ease-out both;
+  transition: opacity .35s ease, transform .35s ease,
+              background-color .3s ease, color .3s ease;
 }
 
-/* Styling for the table */
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(12px); }
+  to   { opacity: 1; transform: translateY(0);    }
+}
+
+/* Optional empty state inside content-area */
+.content-empty {
+  padding: 40px 20px;
+  text-align: center;
+  color: var(--iutian-text-muted);
+  font-size: .95rem;
+}
+
+/* ============================================================
+ * 6. Tables
+ * ============================================================ */
+table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-bottom: 20px;
+  color: var(--iutian-text);
+}
+
+th, td {
+  padding: 12px 10px;
+  text-align: center;
+  font-size: 1rem;
+}
+
+th {
+  background-color: var(--iutian-surface-alt);
+  color: var(--iutian-text);
+  font-weight: 600;
+}
+
+td {
+  background-color: var(--iutian-surface);
+}
+
+/* Bootstrap .table layered on top */
 .table {
-    width: 100%;
-    border-radius: 10px;
-    border-collapse: collapse;
-    margin-top: 20px;
+  width: 100%;
+  margin-top: 20px;
+  border-radius: var(--iutian-radius);
+  border-collapse: separate;   /* so border-radius clips correctly */
+  border-spacing: 0;
+  overflow: hidden;
 }
-
-.table th, .table td {
-    padding: 15px;
-    text-align: center;
-    border: 1px solid #ddd;  /* Light border for table cells */
-}
-
-.table th {
-    background-color: #f8f9fa;
-    color: #333;
-    font-weight: bold;
-}
-
+.table th,
 .table td {
-    background-color: #fff;
-    color: #333;
+  padding: 15px;
+  text-align: center;
+  border: 1px solid var(--iutian-border);
+}
+.table th {
+  background-color: var(--iutian-surface-alt);
+  color: var(--iutian-text);
+  font-weight: 600;
+}
+.table td {
+  background-color: var(--iutian-surface);
+  color: var(--iutian-text);
+}
+.table tbody tr:hover {
+  background-color: var(--iutian-surface-alt);
+  transition: background-color .15s ease;
 }
 
-.table tr:hover {
-    background-color: #f1f1f1;  /* Light gray on row hover */
+/* Sticky header for long tables */
+.table-sticky thead th {
+  position: sticky;
+  top: var(--iutian-header-h);   /* clears the sticky .dashboard-header */
+  z-index: 2;
+  box-shadow: inset 0 -1px 0 var(--iutian-border);
 }
 
-/* Search box styling */
-#searchBox {
-    max-width: 400px;
-    margin: 0 auto;
-    padding: 10px;
-    border-radius: 25px;
-    border: 1px solid #ced4da;
-    font-size: 16px;
+/* ============================================================
+ * 7. Buttons
+ * ============================================================ */
+/* Base — visual only, NO width. Let the context size it. */
+button {
+  cursor: pointer;
+  transition: var(--iutian-transition);
+  font-size: .9rem;
+}
+button:focus-visible {
+  outline: 2px solid var(--iutian-purple-mid);
+  outline-offset: 2px;
+}
+button:disabled {
+  cursor: not-allowed;
+  opacity: .55;
+  transform: none !important;
 }
 
-#searchBox:focus {
-    outline: none;
-    border-color: #280063; /* Purple border on focus */
+/* Logout — danger */
+#logoutBtn {
+  background-color: var(--iutian-danger);
+  border: none;
+  color: #fff;
+  padding: 10px 20px;
+  border-radius: var(--iutian-radius-sm);
+  font-size: 1rem;
+  font-weight: 600;
+}
+#logoutBtn:hover:not(:disabled) {
+  background-color: var(--iutian-danger-dark);
+  transform: scale(1.02);
 }
 
-/* Add a subtle shadow to input fields */
-input.form-control {
-    box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
-}
-
-/* Customizing the 'Add Balance' button */
+/* Add Balance — success.
+ * NOTE: This id is also a .list-group-item in the dashboard HTML.
+ * The reset below cancels the list-group background/border so it looks
+ * like a green action button, not a half-green nav row.
+ * If you'd prefer it to match the rest of the nav items, delete this rule. */
 #addBalanceBtn {
-    background-color: #28a745;  /* Green background */
-    color: white;
-    padding: 10px 20px;
-    border-radius: 5px;
-    border: none;
-    font-size: 16px;
-    transition: all 0.5s ease;
+  background-color: var(--iutian-success);
+  border: none;
+  color: #fff;
+  padding: 10px 20px;
+  border-radius: var(--iutian-radius-sm);
+  font-size: 1rem;
+  font-weight: 600;
+}
+#addBalanceBtn:hover:not(:disabled) {
+  background-color: var(--iutian-success-dark);
+  transform: scale(1.02);
 }
 
-#addBalanceBtn:hover {
-    background-color: #218838; /* Darker green on hover */
-    transform: scale(1.02);  /* Subtle zoom effect */
+/* Generic action button inside content-area */
+.btn-action {
+  width: 45%;
+  padding: 10px 0;
+  margin: 5px;
+  border: none;
+  border-radius: var(--iutian-radius-sm);
+  color: #fff;
+  background-color: var(--iutian-success);
+  font-size: .9rem;
+}
+.btn-action:hover:not(:disabled) {
+  background-color: var(--iutian-success-dark);
 }
 
-/* Responsive Table Styling for smaller screens */
+/* Ghost button — transparent, used for cancel / secondary actions */
+.btn-ghost {
+  background: transparent;
+  border: 1px solid var(--iutian-border);
+  color: var(--iutian-text);
+  padding: 8px 16px;
+  border-radius: var(--iutian-radius-sm);
+}
+.btn-ghost:hover:not(:disabled) {
+  background-color: var(--iutian-surface-alt);
+}
+
+/* Icon-only button */
+.btn-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border-radius: var(--iutian-radius-sm);
+  background: transparent;
+  border: none;
+  color: inherit;
+}
+.btn-icon:hover:not(:disabled) {
+  background-color: rgba(0, 0, 0, .06);
+}
+
+/* ============================================================
+ * 8. Inputs
+ * ============================================================ */
+.styled-input {
+  width: 100%;
+  padding: 10px;
+  margin: 10px 0;
+  box-sizing: border-box;
+  border: 2px solid var(--iutian-success);
+  border-radius: var(--iutian-radius-sm);
+  font-size: 1rem;
+  background-color: var(--iutian-surface);
+  color: var(--iutian-text);
+  transition: var(--iutian-transition);
+}
+.styled-input:focus {
+  outline: none;
+  box-shadow: 0 0 0 3px rgba(40, 167, 69, .25);
+}
+
+#searchBox {
+  display: block;
+  max-width: 400px;
+  margin: 0 auto;
+  padding: 10px;
+  border-radius: var(--iutian-radius-pill);
+  border: 1px solid var(--iutian-border);
+  font-size: 1rem;
+  background-color: var(--iutian-surface);
+  color: var(--iutian-text);
+  transition: var(--iutian-transition);
+}
+#searchBox:focus {
+  outline: none;
+  border-color: var(--iutian-purple);
+  box-shadow: 0 0 0 3px rgba(40, 0, 99, .15);
+}
+
+input.form-control {
+  box-shadow: 0 2px 5px rgba(0, 0, 0, .06);
+  transition: var(--iutian-transition);
+}
+
+/* Validation states — apply .is-invalid / .is-valid to the input */
+.form-control.is-invalid,
+.styled-input.is-invalid {
+  border-color: var(--iutian-danger) !important;
+  box-shadow: 0 0 0 3px rgba(209, 45, 79, .15) !important;
+}
+.form-control.is-valid,
+.styled-input.is-valid {
+  border-color: var(--iutian-success) !important;
+  box-shadow: 0 0 0 3px rgba(40, 167, 69, .15) !important;
+}
+
+.invalid-feedback {
+  display: none;
+  margin-top: 4px;
+  font-size: .85rem;
+  color: var(--iutian-danger);
+}
+.is-invalid ~ .invalid-feedback {
+  display: block;
+}
+
+/* ============================================================
+ * 9. Badges
+ * ============================================================ */
+.badge-iutian {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 20px;
+  padding: 2px 8px;
+  border-radius: var(--iutian-radius-pill);
+  font-size: .75rem;
+  font-weight: 600;
+  line-height: 1;
+  background-color: var(--iutian-purple-mid);
+  color: #fff;
+}
+.badge-iutian.is-success { background-color: var(--iutian-success); }
+.badge-iutian.is-danger  { background-color: var(--iutian-danger);  }
+.badge-iutian.is-warning { background-color: var(--iutian-warning); color: #212529; }
+
+/* ============================================================
+ * 10. Toasts — for "Send Notifications" feedback
+ * ============================================================ */
+.toast-container {
+  position: fixed;
+  bottom: 20px;
+  right: 20px;
+  z-index: 1000;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-width: 360px;
+}
+.toast-iutian {
+  padding: 12px 16px;
+  border-radius: var(--iutian-radius-sm);
+  background-color: var(--iutian-surface);
+  color: var(--iutian-text);
+  border-left: 4px solid var(--iutian-info);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, .15);
+  font-size: .9rem;
+  animation: toastIn .25s ease-out;
+}
+.toast-iutian.is-success { border-left-color: var(--iutian-success); }
+.toast-iutian.is-error   { border-left-color: var(--iutian-danger);  }
+.toast-iutian.is-warning { border-left-color: var(--iutian-warning); }
+
+@keyframes toastIn {
+  from { opacity: 0; transform: translateX(20px); }
+  to   { opacity: 1; transform: translateX(0);    }
+}
+
+/* ============================================================
+ * 11. Loading states
+ * ============================================================ */
+.spinner {
+  display: inline-block;
+  width: 20px;
+  height: 20px;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: spin .7s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+
+.skeleton {
+  position: relative;
+  overflow: hidden;
+  background-color: var(--iutian-surface-alt);
+  border-radius: var(--iutian-radius-sm);
+  min-height: 16px;
+}
+.skeleton::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg,
+    transparent 0%,
+    rgba(255, 255, 255, .35) 50%,
+    transparent 100%);
+  animation: shimmer 1.4s ease-in-out infinite;
+}
+@keyframes shimmer {
+  from { transform: translateX(-100%); }
+  to   { transform: translateX(100%);  }
+}
+
+/* ============================================================
+ * 12. Scrollbar (WebKit/Blink only — Firefox uses scrollbar-color)
+ * ============================================================ */
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background-color: rgba(106, 13, 173, .35);
+  border-radius: var(--iutian-radius-pill);
+}
+::-webkit-scrollbar-thumb:hover {
+  background-color: rgba(106, 13, 173, .55);
+}
+
+/* ============================================================
+ * 13. Reduced motion
+ * ============================================================ */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: .001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .001ms !important;
+    scroll-behavior: auto !important;
+  }
+  .skeleton::after { display: none; }
+}
+
+/* ============================================================
+ * 14. Responsive
+ * ============================================================ */
 @media (max-width: 768px) {
-    .table th, .table td {
-        padding: 10px;
-    }
+  .container {
+    margin-top: 16px;
+    padding: 12px;
+  }
+  .dashboard-header {
+    padding: 10px 12px;
+  }
+  .dashboard-header h3 {
+    font-size: 1.05rem;
+  }
 
-    #searchBox {
-        width: 100%;
-        margin: 10px 0;
-    }
+  .table th,
+  .table td {
+    padding: 10px;
+    font-size: .9rem;
+  }
+
+  #searchBox {
+    width: 100%;
+    margin: 10px 0;
+  }
+
+  #logoutBtn,
+  #addBalanceBtn,
+  .btn-action {
+    width: 100%;
+  }
+
+  .toast-container {
+    left: 12px;
+    right: 12px;
+    bottom: 12px;
+    max-width: none;
+  }
+}
+
+@media (max-width: 576px) {
+  .list-group-item {
+    padding: 12px 14px;
+  }
+  #content-area {
+    padding: 14px;
+  }
+  .table th,
+  .table td {
+    padding: 8px;
+    font-size: .85rem;
+  }
+}
+
+/* ============================================================
+ * 15. Print — reports, receipts, coupon exports
+ * ============================================================ */
+@media print {
+  body {
+    background: #fff !important;
+    color: #000 !important;
+    max-width: none;
+    padding: 0;
+  }
+  .dashboard-header,
+  .list-group,
+  #logoutBtn,
+  #themeToggle,
+  .toast-container,
+  .btn-action,
+  #searchBox {
+    display: none !important;
+  }
+  #content-area {
+    background: #fff !important;
+    color: #000 !important;
+    box-shadow: none !important;
+    padding: 0 !important;
+    animation: none !important;
+  }
+  .table th,
+  .table td {
+    border: 1px solid #999 !important;
+    background: #fff !important;
+    color: #000 !important;
+    padding: 6px !important;
+    font-size: 11pt !important;
+  }
+  a[href]::after {
+    content: " (" attr(href) ")";
+    font-size: 9pt;
+    color: #555;
+  }
 }
