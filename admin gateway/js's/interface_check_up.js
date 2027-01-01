@@ -117,36 +117,160 @@ async function checkVPN() {
     }
 }
 
-function gatherDeviceInfo() {
-    const userAgent = navigator.userAgent.toLowerCase();
+/**
+ * @typedef {Object} DeviceInfoOptions
+ * @property {"string"|"object"|"hash"} [format="string"]  Output format
+ * @property {boolean} [includeVolatile=false]             Include fields that change during a session
+ */
 
-    // Gather device info
-    const deviceInfo = {
-        timezone: new Date().getTimezoneOffset(),
-        deviceType: /mobi|android|iphone|ipad|ipod/i.test(userAgent) ? 1 : 0,
-        manufacturer: navigator.vendor ? 1 : 0,
-        screenWidth: window.screen.width || 0,
-        screenHeight: window.screen.height || 0,
-        languages: (navigator.languages || ['Unknown']).join('_'), // Convert array to string with underscores
-        hardwareConcurrency: navigator.hardwareConcurrency || 'Unknown',
-        deviceMemory: navigator.deviceMemory || 'Unknown',
-        browserVersion: (userAgent.match(/(chrome|firefox|safari|edg|opera)\/(\d+)/i) || [])[2] || 'Unknown',
-        browserName: (userAgent.match(/(chrome|firefox|safari|edg|opera)/i) || [])[1] || 'Unknown',
-        operatingSystem: navigator.platform || 'Unknown',
-    };
+const FINGERPRINT_VERSION = 2;
+const FIELD_SEP = "|";   // safe: sanitizer strips it from values
+const PAIR_SEP  = "=";   // safe: sanitizer strips it from values
 
-    // Sanitize the object and create a formatted string without special characters
-    const sanitizedDeviceInfo = Object.entries(deviceInfo).map(([key, value]) => {
-        const sanitizedKey = key.replace(/[^a-zA-Z0-9_]/g, '_');
-        const sanitizedValue = String(value).replace(/[^a-zA-Z0-9_]/g, '_');
-        return sanitizedKey + "=" + sanitizedValue; // Format as key=value
-    });
-
-    // Join all key=value pairs into a single string with underscores
-    const deviceInfoString = sanitizedDeviceInfo.join("__"); // Using double underscores as separator
-
-    return deviceInfoString;
+/** Sanitize a single key/value token. Keep chars that are safe in Firebase keys and readable. */
+function _tok(v) {
+  const s = String(v ?? "Unknown").replace(/[^a-zA-Z0-9_.:-]/g, "_");
+  return s.slice(0, 64) || "Unknown";
 }
+
+function _detectBrowser(uaLower) {
+  // Most specific first — the order is the whole trick.
+  const table = [
+    ["Edge iOS",         /edgios\/(\d+)/],
+    ["Edge Android",     /edga\/(\d+)/],
+    ["Edge",             /edg\/(\d+)/],
+    ["Opera iOS",        /opios\/(\d+)/],
+    ["Opera",            /opr\/(\d+)/],
+    ["Samsung Internet", /samsungbrowser\/(\d+)/],
+    ["UC Browser",       /ucbrowser\/(\d+)/],
+    ["Chrome iOS",       /crios\/(\d+)/],
+    ["Firefox iOS",      /fxios\/(\d+)/],
+    ["Firefox",          /firefox\/(\d+)/],
+    ["Chrome",           /chrome\/(\d+)/],
+    ["Safari",           /version\/(\d+).*safari\//],
+    ["Safari",           /safari\/(\d+)/],
+  ];
+  for (const [name, re] of table) {
+    const m = uaLower.match(re);
+    if (m) return { name, version: m[1] || "Unknown" };
+  }
+  return { name: "Unknown", version: "Unknown" };
+}
+
+function _detectOS(uaLower, platform, maxTouchPoints) {
+  if (/ipad|iphone|ipod/.test(uaLower)) {
+    const m = uaLower.match(/os (\d+)[_.](\d+)/);
+    return m ? `iOS_${m[1]}_${m[2]}` : "iOS";
+  }
+  if (/android/.test(uaLower)) {
+    const m = uaLower.match(/android (\d+(?:\.\d+)?)/);
+    return m ? `Android_${m[1].replace(/\./g, "_")}` : "Android";
+  }
+  if (/windows nt (\d+\.\d+)/.test(uaLower)) {
+    const m = uaLower.match(/windows nt (\d+\.\d+)/);
+    const map = { "10.0": "Windows_10_11", "6.3": "Windows_8_1", "6.2": "Windows_8", "6.1": "Windows_7" };
+    return map[m[1]] || `Windows_NT_${m[1].replace(".", "_")}`;
+  }
+  if (/mac os x (\d+)[_.](\d+)/.test(uaLower)) {
+    const m = uaLower.match(/mac os x (\d+)[_.](\d+)/);
+    if ((maxTouchPoints || 0) > 1) return "iPadOS";   // Mac-like iPad
+    return `macOS_${m[1]}_${m[2]}`;
+  }
+  if (/cros/.test(uaLower)) return "ChromeOS";
+  if (/linux/.test(uaLower)) return "Linux";
+  return _tok(platform || "Unknown");
+}
+
+/**
+ * Build a stable, orientation-independent device fingerprint.
+ * @param {DeviceInfoOptions} [opts]
+ * @returns {string|Object} Canonical string, plain object, or SHA-256 hex (if format="hash")
+ */
+function gatherDeviceInfo(opts = {}) {
+  const { format = "string", includeVolatile = false } = opts;
+
+  const nav = typeof navigator !== "undefined" ? navigator : {};
+  const scr = typeof screen    !== "undefined" ? screen    : null;
+  const win = typeof window    !== "undefined" ? window    : null;
+
+  const ua     = (nav.userAgent || "").toLowerCase();
+  const uaData = nav.userAgentData || null;
+
+  const { name: browser, version: browserVersion } = _detectBrowser(ua);
+  const os = _detectOS(ua, nav.platform, nav.maxTouchPoints || 0);
+
+  // Orientation-independent screen size → rotating a phone won't change the fingerprint.
+  const sw = scr?.width  || 0;
+  const sh = scr?.height || 0;
+  const screenMin = Math.min(sw, sh);
+  const screenMax = Math.max(sw, sh);
+
+  // Timezone identifier is more stable than offset (offset changes with DST).
+  let tzName = "Unknown";
+  try { tzName = Intl.DateTimeFormat().resolvedOptions().timeZone || "Unknown"; } catch {}
+
+  const langs = (nav.languages && nav.languages.length)
+    ? nav.languages
+    : (nav.language ? [nav.language] : []);
+
+  const info = {
+    v: FINGERPRINT_VERSION,
+
+    // Stability-critical
+    os,
+    br:  browser,
+    brV: browserVersion,
+    tz:  tzName,
+    scr: `${screenMin}x${screenMax}`,
+    cd:  scr?.colorDepth || 0,
+    cores: nav.hardwareConcurrency || "Unknown",
+    mem:   nav.deviceMemory        || "Unknown",
+    touch: nav.maxTouchPoints      || 0,
+    lang:  langs[0]                || "Unknown",
+    nLang: langs.length,
+
+    // uaData — Chromium only, but far more reliable than the UA string when present
+    brands:   uaData?.brands?.map(b => `${b.brand.replace(/\s+/g, "_")}_${b.version}`).join(",") || "Unknown",
+    mobile:   uaData?.mobile   ?? "Unknown",
+    platform: uaData?.platform || nav.platform || "Unknown",
+
+    // Bot / automation signal
+    webdriver:  nav.webdriver === true ? 1 : 0,
+    pdfViewer:  nav.pdfViewerEnabled === true ? 1 : 0,
+  };
+
+  // Volatile fields — only useful if you *want* them to change
+  if (includeVolatile) {
+    info.tzOff  = -new Date().getTimezoneOffset(); // minutes east of UTC
+    info.dpr    = win?.devicePixelRatio || 1;
+    info.vw     = win?.innerWidth  || 0;
+    info.vh     = win?.innerHeight || 0;
+  }
+
+  if (format === "object") return info;
+
+  const canonical = Object.entries(info)
+    .map(([k, v]) => `${_tok(k)}${PAIR_SEP}${_tok(v)}`)
+    .join(FIELD_SEP);
+
+  if (format === "hash") {
+    const Crypto = globalThis.CryptoJS;
+    if (!Crypto) throw new Error("CryptoJS is not loaded");
+    return Crypto.SHA256(canonical).toString();
+  }
+  return canonical;
+}
+
+// Canonical string — human-readable, safe in Firebase keys
+const fp = gatherDeviceInfo();
+
+// Structured
+const fpObj = gatherDeviceInfo({ format: "object" });
+
+// Hashing — what your `connect_globally` should really use as the list key
+const fpHash = gatherDeviceInfo({ format: "hash" });
+
+
 // Function to get the user's location
 async function getCurrentLocation() {
     return new Promise((resolve, reject) => {
