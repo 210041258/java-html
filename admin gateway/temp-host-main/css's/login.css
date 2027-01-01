@@ -1,98 +1,137 @@
-    
-        body {
-            width: 1200px;
-            margin: 0 auto;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            min-height: 100vh;
-            background-color: #280063; /* Dark purple background */
-             font-family: 'Playfair Display', serif;
-             -webkit-text-size-adjust: 100%;
+/* ============================================================
+ * IUTIAN Book Shop — base styles
+ * Requires: Bootstrap 5 CSS loaded first, Google Fonts "Playfair Display"
+ * ============================================================ */
 
+/* ---------- Design tokens ---------- */
+:root {
+  --iutian-purple:        #6a0dad;
+  --iutian-purple-dark:   #4b0082;
+  --iutian-purple-bg:     #280063;
+  --iutian-purple-shadow: rgba(106, 13, 173, 0.35);
+  --iutian-radius:        10px;
+  --iutian-font:          'Playfair Display', Georgia, 'Times New Roman', serif;
 
-        }
-        th {
-            text-align: -webkit-match-parent;
-        }
+  --iutian-transition:    background-color .15s ease,
+                          border-color     .15s ease,
+                          box-shadow       .15s ease,
+                          color            .15s ease;
 
-        .form-floating > label {
-    position: relative;
-    top: 0.5rem; /* Adjust vertical alignment */
-    left: 1rem;  /* Adjust horizontal position */
-    z-index: 1;  /* Ensure label is on top of input text */
-    pointer-events: none; /* Prevent label from interfering with input */
-}
-.form-floating > .form-control{
-    padding-left: 1.6rem;
-
+  /* Entrance animation — set once, reused everywhere */
+  --iutian-entrance-duration: 400ms;
+  --iutian-entrance-easing:   cubic-bezier(.22,.61,.36,1);
 }
 
-
-        .card {
-            border: none; /* Remove default card border */
-            box-shadow: 0px 4px 10px rgba(0, 0, 0, 0.2); /* Add a subtle shadow */
-        }
-
-        .card-header {
-            background-color: #6A0DAD; /* Darker purple header */
-            color: white;
-            border-bottom: none; /* Remove header border */
-            border-top-left-radius: 10px; /* Round top corners of the card */
-             border-top-right-radius: 10px;
-
-
-        }
-
-        .logo-container {
-            text-align: center;
-            margin-bottom: 20px;
-        }
-
-        .logo {
-            max-width: 200px;
-            height: auto;
-            border-radius:10px ;
-        }
-        .btn-primary {
-            background-color: #6A0DAD; /* Purple button */
-            border-color: #6A0DAD; /* Purple button border */
-            font-family: 'Playfair Display', serif;
-        }
-        /* Playfair Display font */
-        h2, .btn, label, .form-control::placeholder{ /* Apply Playfair font to headings, button and form elements*/
-          font-family: 'Playfair Display', serif;
-        }
-
-        .form-control:hover {
-            border-color: #6A0DAD; /* Purple border on hover */
-            box-shadow: 0 0 5px rgba(106, 13, 173, 0.5); /* Subtle purple shadow */
-        }
-
-        .btn-primary:hover {
-            background-color: #4b0082; /* Darker purple on hover */
-            border-color: #4b0082; /* Darker purple border */
-        }
-        .card {
-            animation: fadeInUp 4s ease; /* Add animation to the card */
-        }
-
-        @keyframes fadeOut {
-    from {
-        opacity: 1;
-    }
-    to {
-        opacity: 0;
-        display: none; /* Hide the element after animation completes */
-    }
+/* ---------- Base ---------- */
+html, body {
+  margin: 0;
+  padding: 0;
 }
-        @keyframes fadeInUp { /* Define the fadeInUp animation */
-            from {
-                opacity: 0;
-                transform: translateY(20px); /* Start slightly below */
-            }
-            to {
-                opacity: 1;
-                transform: translateY(0);    /* End in normal position */
-            }
-        }
+
+body {
+  min-height: 100vh;
+  background-color: var(--iutian-purple-bg);
+  color: #fff;
+  font-family: var(--iutian-font);
+  -webkit-text-size-adjust: 100%;
+}
+
+/* Center a single card (or a `.center-stage` wrapper) instead of the body itself. */
+.center-stage {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+}
+
+/* ---------- Typography ---------- */
+h1, h2, h3, h4, .btn, label {
+  font-family: var(--iutian-font);
+}
+
+/* ---------- Card ---------- */
+.card {
+  border: none;
+  border-radius: var(--iutian-radius);
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.25);
+  animation: fadeInUp var(--iutian-entrance-duration) var(--iutian-entrance-easing) both;
+}
+
+.card-header {
+  background-color: var(--iutian-purple);
+  color: #fff;
+  border-bottom: none;
+  border-top-left-radius:  var(--iutian-radius);
+  border-top-right-radius: var(--iutian-radius);
+}
+
+/* ---------- Logo ---------- */
+.logo-container {
+  text-align: center;
+  margin-bottom: 20px;
+}
+
+.logo {
+  max-width: 200px;
+  height: auto;
+  border-radius: var(--iutian-radius);
+}
+
+/* ---------- Buttons ---------- */
+.btn-primary {
+  background-color: var(--iutian-purple);
+  border-color:     var(--iutian-purple);
+  font-family: var(--iutian-font);
+  transition: var(--iutian-transition);
+}
+.btn-primary:hover,
+.btn-primary:focus-visible {
+  background-color: var(--iutian-purple-dark);
+  border-color:     var(--iutian-purple-dark);
+}
+.btn-primary:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px var(--iutian-purple-shadow);
+}
+.btn-primary:disabled {
+  background-color: #9b9b9b;
+  border-color:     #9b9b9b;
+  cursor: not-allowed;
+}
+
+/* ---------- Form controls ---------- */
+.form-control {
+  transition: var(--iutian-transition);
+}
+.form-control:hover,
+.form-control:focus {
+  border-color: var(--iutian-purple);
+  box-shadow: 0 0 5px var(--iutian-purple-shadow);
+}
+.form-control:focus {
+  outline: none;
+}
+.form-control::placeholder {
+  font-family: var(--iutian-font);
+  color: #adb5bd;
+}
+
+/* NOTE: Bootstrap's .form-floating label must stay position:absolute.
+ * Do NOT override it — the floating behaviour depends on it.
+ * If you need extra inner padding, override the input instead: */
+.form-floating > .form-control {
+  padding-left: 1.6rem;   /* only padding, never position */
+}
+
+/* ---------- Animations ---------- */
+@keyframes fadeInUp {
+  from { opacity: 0; transform: translateY(20px); }
+  to   { opacity: 1; transform: translateY(0);    }
+}
+
+/* Respect users who ask for reduced motion. */
+@media (prefers-reduced-motion: reduce) {
+  .card { animation: none; }
+  * { transition: none !important; }
+}
