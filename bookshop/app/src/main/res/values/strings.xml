@@ -1,3 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
 <resources>
-	<string name="app_name" translatable="false">Book Shop</string>
+
+    <!-- ============ App identity ============ -->
+    <string name="app_name" translatable="false">Book Shop</string>
+
+    <!-- ============ Profile / menu screen ============ -->
+    <string name="banner_book_shop">Book Shop banner</string>
+    <string name="menu_my_profile">My Profile</string>
+    <string name="menu_my_orders">My Orders</string>
+    <string name="menu_my_favorites">My Favorites &amp; Wishlist</string>
+    <string name="menu_logout">Logout</string>
+
+    <!-- ============ Auth ============ -->
+    <string name="login_title">Login</string>
+    <string name="signup_title">Sign Up</string>
+    <string name="forgot_password_title">Forgot Password</string>
+    <string name="hint_email">Email</string>
+    <string name="hint_password">Password</string>
+    <string name="hint_confirm_password">Confirm Password</string>
+    <string name="action_login">Log In</string>
+    <string name="action_signup">Create Account</string>
+    <string name="action_forgot_password">Reset Password</string>
+    <string name="action_logout">Log Out</string>
+
+    <!-- ============ Cart / orders ============ -->
+    <string name="cart_title">My Cart</string>
+    <string name="orders_title">My Orders</string>
+    <string name="empty_cart">Your cart is empty</string>
+    <string name="empty_orders">You have no orders yet</string>
+    <string name="action_checkout">Checkout</string>
+    <string name="action_add_to_cart">Add to Cart</string>
+
+    <!-- ============ Common ============ -->
+    <string name="action_ok">OK</string>
+    <string name="action_cancel">Cancel</string>
+    <string name="action_save">Save</string>
+    <string name="action_delete">Delete</string>
+    <string name="action_edit">Edit</string>
+    <string name="action_back">Back</string>
+    <string name="loading">Loading…</string>
+    <string name="error_generic">Something went wrong. Please try again.</string>
+    <string name="error_network">No internet connection</string>
+
+    <!-- ============ Content descriptions ============ -->
+    <string name="cd_navigate_up">Navigate up</string>
+    <string name="cd_profile_picture">Profile picture</string>
+
 </resources>
+
