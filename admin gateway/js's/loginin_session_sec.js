@@ -1,26 +1,21 @@
-function showError(message) {
-    const submitButton = loginForm.querySelector('button');
-    const errorMessage = document.getElementById("error-message");
-    errorMessage.textContent = message;
-    errorMessage.style.display = "block";
-    submitButton.disabled = true; // Disable the button
-    setTimeout(() => {
-        submitButton.disabled = false; // Disable the button
-        errorMessage.style.display = "none";
-    }, 10000);
-}
-
-
-
-
 import { initializeApp } from "https://www.gstatic.com/firebasejs/9.19.1/firebase-app.js";
 import { getAuth, signInWithEmailAndPassword } from "https://www.gstatic.com/firebasejs/9.19.1/firebase-auth.js";
-import { getDatabase, ref, get,set } from "https://www.gstatic.com/firebasejs/9.19.1/firebase-database.js";
+import { getDatabase, ref, get, set } from "https://www.gstatic.com/firebasejs/9.19.1/firebase-database.js";
 
+const SECURITY_LIMITS = Object.freeze({
+    maxLoginFailures: 5,
+    loginWindowMs: 15 * 60 * 1000,
+    loginCooldownMs: 15 * 60 * 1000,
+    blockedIpCheckIntervalMs: 15 * 1000,
+    blockedIpCheckMaxDurationMs: 5 * 60 * 1000,
+    errorMessageDurationMs: 4500,
+    redirectDelayMs: 10 * 1000
+});
+const LOGIN_ATTEMPTS_KEY = "adminGatewayLoginAttempts";
+const loginAttemptsInMemory = new Map();
 
-// Primary Firebase Config
 const firebaseConfig = {
-    apiKey: "AIzaSyCzT77IureChCmwMkYq45oMVpmNTJgXYUw",
+    apiKey: "AIzaSyCzT77IureChCmwMkYq45oMVNTJgXYUw",
     authDomain: "iutianbookshop.firebaseapp.com",
     databaseURL: "https://iutianbookshop-default-rtdb.asia-southeast1.firebasedatabase.app",
     projectId: "iutianbookshop",
@@ -30,217 +25,260 @@ const firebaseConfig = {
     measurementId: "G-64VGT3VT75"
 };
 
-// Initialize Firebase
 const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
 const database = getDatabase(app);
+const loginForm = document.getElementById("loginForm");
+const emailInput = document.getElementById("email");
+const passwordInput = document.getElementById("password");
+const errorMessage = document.getElementById("error-message");
+const hashedPinsRef = ref(database, "hpin");
+let errorMessageTimer;
+let isSubmitting = false;
+let loginRedirecting = false;
+let blockedIpInterval;
+let blockedIpRedirectTimer;
 
-// Start PIN Validation on Page Load
-document.addEventListener('DOMContentLoaded', () => {
-    validatePinAndRedirect();
-      // On success, proceed with redirect
-});
-
-// Login Form Elements
-const loginForm = document.getElementById('loginForm');
-const emailInput = document.getElementById('email');
-const passwordInput = document.getElementById('password');
-const errorMessage = document.getElementById('error-message');
-const hashedPinsRef = ref(database, 'hpin');
-
-
-function toggleSubmitButtonTemporarily(submitButton) {
-    submitButton.disabled = true; // Disable the button
-    setTimeout(() => {
-        submitButton.disabled = false; // Re-enable the button after 2 seconds
-    }, 3000); // 2000ms (2 seconds) delay
+if (!loginForm || !emailInput || !passwordInput || !errorMessage) {
+    throw new Error("Login page is missing required form elements.");
 }
 
-// Login Form Submission
-loginForm.addEventListener('submit', async (event) => {
-    const submitButton = loginForm.querySelector('button');
-    toggleSubmitButtonTemporarily(submitButton);
-    event.preventDefault();  // Prevent form from submitting until checks are done
+function showError(message, duration = SECURITY_LIMITS.errorMessageDurationMs) {
+    errorMessage.textContent = message;
+    errorMessage.style.display = "block";
+    clearTimeout(errorMessageTimer);
+    errorMessageTimer = setTimeout(() => {
+        errorMessage.style.display = "none";
+    }, duration);
+}
 
-    const ipBlocked = await isIpBlocked();  // Await the IP block check
-    if (ipBlocked) {
-        showError("Access blocked due to multiple failed attempts.");
-        return;  // Stop the form submission if the IP is blocked
-    }
-    
-    // Proceed with the rest of the login process
-    const email = emailInput.value.trim();
-    const password = passwordInput.value.trim();
+function getLoginAttemptKey(email) {
+    return `${LOGIN_ATTEMPTS_KEY}:${email.toLowerCase()}`;
+}
 
-    if (!email || !password) {
-        showError("Please fill in all fields.");
-        return;
-    }
-
-    
-    const reference = ref(database, "access");
-    const snapshot = await get(reference); // Wait for the promise to resolve
-    if (snapshot.exists()) {
-    const currentAccess = snapshot.val();
-   if (currentAccess === true) {
-    await set(reference, false); // Update the value to false
-} else {
-      submitButton.disabled = true; // Disable the button
-      errorMessage.style.display = 'block'; // Make the error message visible
-      errorMessage.textContent = "Access value is already taken for someone else."; // Set the text of the error message
-
-      // Hide the error message after 4500ms (4.5 seconds)
-      setTimeout(() => {
-          errorMessage.style.display = 'none'; // Hide the error message after the timeout
-      }, 4500);        return;
-    }}
-
+function readLoginAttemptState(email) {
+    const key = getLoginAttemptKey(email);
     try {
-        await signInWithEmailAndPassword(auth, email, password);
-        const card = document.querySelector('.card');
-        card.style.animation = 'fadeOut 0.9s ease forwards';
-        setTimeout(() => {
-            window.location.href = "https://210041258.github.io/temp-host/html's/dashboard.html";
-           
-        }, 300);
+        const storedState = sessionStorage.getItem(key);
+        if (storedState) {
+            const state = JSON.parse(storedState);
+            if (state && typeof state === "object" && !Array.isArray(state) &&
+                Number.isFinite(state.windowStartedAt) && state.windowStartedAt >= 0 &&
+                Number.isInteger(state.failures) && state.failures >= 0 &&
+                Number.isFinite(state.lockedUntil) && state.lockedUntil >= 0) {
+                loginAttemptsInMemory.set(key, state);
+                return state;
+            }
+            console.warn("Discarding malformed client-side login limit state.");
+            sessionStorage.removeItem(key);
+        }
     } catch (error) {
-        handleLoginError(error);  // Refactor error handling into a function
+        console.error("Could not read client-side login limit state:", error);
     }
-});
+    return loginAttemptsInMemory.get(key) || { windowStartedAt: 0, failures: 0, lockedUntil: 0 };
+}
 
-function handleLoginError(error) {
-    const errorCode = error.code;
-    let errorMessageText;
-
-    switch (errorCode) {
-        case 'auth/wrong-password':
-            errorMessageText = "Incorrect password.";
-            break;
-        case 'auth/user-not-found':
-            errorMessageText = "Account not found. Please check your email or sign up.";
-            break;
-        case 'auth/too-many-requests':
-            errorMessageText = "Account temporarily blocked due to too many login attempts. Try again later.";
-            break;
-        case 'auth/user-disabled':
-            errorMessageText = "This account has been disabled. Please contact support.";
-            break;
-        case 'auth/invalid-email':
-            errorMessageText = "Invalid email format.";
-            break;
-        case 'auth/operation-not-allowed':
-            errorMessageText = "The operation is not allowed. Please contact support.";
-            break;
-        case 'auth/weak-password':
-            errorMessageText = "The password is too weak. Please choose a stronger password.";
-            break;
-        case 'auth/email-already-in-use':
-            errorMessageText = "This email address is already in use. Try logging in instead.";
-            break;
-        case 'auth/invalid-api-key':
-            errorMessageText = "Invalid API key. Please check your Firebase project configuration.";
-            break;
-        default:
-            errorMessageText = "Login failed. Please try again.";
-    }
-
-    // Display the error message
-    if (errorMessage) {
-        errorMessage.style.display = 'block'; // Make the error message visible
-        errorMessage.textContent = errorMessageText; // Set the text of the error message
-
-        // Hide the error message after 4500ms (4.5 seconds)
-        setTimeout(() => {
-            errorMessage.style.display = 'none'; // Hide the error message after the timeout
-        }, 4500);
+function writeLoginAttemptState(email, state) {
+    const key = getLoginAttemptKey(email);
+    loginAttemptsInMemory.set(key, state);
+    try {
+        sessionStorage.setItem(key, JSON.stringify(state));
+    } catch (error) {
+        console.error("Could not persist client-side login limit state:", error);
     }
 }
 
+function getLoginLock(email, now = Date.now()) {
+    const state = readLoginAttemptState(email);
+    if (state.lockedUntil > now) return state.lockedUntil;
+    if (state.lockedUntil || (state.windowStartedAt &&
+        (now < state.windowStartedAt || now - state.windowStartedAt >= SECURITY_LIMITS.loginWindowMs))) {
+        writeLoginAttemptState(email, { windowStartedAt: 0, failures: 0, lockedUntil: 0 });
+    }
+    return 0;
+}
 
+function recordFailedLogin(email, now = Date.now()) {
+    const current = readLoginAttemptState(email);
+    const expiredLock = current.lockedUntil > 0 && current.lockedUntil <= now;
+    const expiredWindow = !current.windowStartedAt || now < current.windowStartedAt ||
+        now - current.windowStartedAt >= SECURITY_LIMITS.loginWindowMs;
+    const state = expiredLock || expiredWindow
+        ? { windowStartedAt: now, failures: 0, lockedUntil: 0 }
+        : current;
+    state.failures += 1;
+    if (state.failures >= SECURITY_LIMITS.maxLoginFailures) {
+        state.lockedUntil = now + SECURITY_LIMITS.loginCooldownMs;
+    }
+    writeLoginAttemptState(email, state);
+    return state;
+}
+
+function clearLoginAttemptState(email) {
+    const key = getLoginAttemptKey(email);
+    loginAttemptsInMemory.delete(key);
+    try {
+        sessionStorage.removeItem(key);
+    } catch (error) {
+        console.error("Could not clear client-side login limit state:", error);
+    }
+}
+
+function formatRemainingTime(until) {
+    const minutes = Math.max(1, Math.ceil((until - Date.now()) / 60000));
+    return `Too many attempts. Try again in ${minutes} minute${minutes === 1 ? "" : "s"}.`;
+}
 
 function getHashedPinFromUrl() {
-    const urlParams = new URLSearchParams(window.location.search);
-    return urlParams.get("pin") || "";
+    return new URLSearchParams(window.location.search).get("pin") || "";
 }
 
 async function getStoredHashedPin() {
-    try {
-        const snapshot = await get(hashedPinsRef);
-        return snapshot.exists() ? snapshot.val() : null;
-    } catch (error) {
-        console.error("Error retrieving hashed PIN:", error);
-        return null;
-    }
+    const snapshot = await get(hashedPinsRef);
+    return snapshot.exists() ? snapshot.val() : null;
 }
 
-// Validate PIN on page load
 async function validatePinAndRedirect() {
-    const urlHashedPin = getHashedPinFromUrl();
-    const storedHashedPin = await getStoredHashedPin();
-    if (urlHashedPin && urlHashedPin === storedHashedPin) {
-        startCheckingBlockedIp();
-                                  
-    } else {
-        showError("Invalid Access Session! , Redirecting to Pin Entering Interface ...");
+    try {
+        const [urlHashedPin, storedHashedPin] = [getHashedPinFromUrl(), await getStoredHashedPin()];
+        if (urlHashedPin && typeof storedHashedPin === "string" && urlHashedPin === storedHashedPin) {
+            startCheckingBlockedIp();
+            return;
+        }
+        showError("Invalid access session. Redirecting to the PIN entry page...", SECURITY_LIMITS.redirectDelayMs);
         setTimeout(() => {
             window.location.href = "https://210041258.github.io/temp-host/html's/preindex.html";
-        }, 10000);
+        }, SECURITY_LIMITS.redirectDelayMs);
+    } catch (error) {
+        console.error("Could not verify the access session:", error);
+        showError("Unable to verify this access session. Please try again later.");
+        setLoginDisabled(true);
     }
 }
 
- function getUserIp() {
-    // craete the url with ip addition now 
-        const urlParams = new URLSearchParams(window.location.search);
-        return urlParams.get("ip") || "";
-    
+function getUserIp() {
+    return new URLSearchParams(window.location.search).get("ip") || "";
+}
+
+function sanitizeIpForFirebase(ip) {
+    if (!/^[0-9a-fA-F:.]{1,45}$/.test(ip)) {
+        throw new Error("The access-session IP parameter has an invalid format.");
+    }
+    return ip.replace(/[./]/g, "_");
 }
 
 async function isIpBlocked() {
-    const userIp = await getUserIp();
+    const userIp = getUserIp();
     if (!userIp) return false;
-
-    // Check Firebase if this IP is blocked
     const blockedIpRef = ref(database, `blocked/details/admin/gateway/ips/${sanitizeIpForFirebase(userIp)}`);
     const snapshot = await get(blockedIpRef);
-    return snapshot.exists();  // If the IP exists in Firebase, it is blocked
+    return snapshot.exists();
 }
 
-
-function sanitizeIpForFirebase(ip) {
-    return ip.replace(/[./]/g, "_");  // Replace all periods and slashes with underscores
+function setLoginDisabled(disabled) {
+    const submitButton = loginForm.querySelector('button[type="submit"]');
+    if (submitButton) submitButton.disabled = disabled;
 }
 
+function stopCheckingBlockedIp() {
+    clearInterval(blockedIpInterval);
+    blockedIpInterval = undefined;
+}
 
-
-
-// Periodically check if the user's IP is blocked
 function startCheckingBlockedIp() {
-    const intervalId = setInterval(async () => {
-        const ipBlocked = await isIpBlocked(); // Check if IP is blocked
-        if (ipBlocked === true) {
-            console.log("IP is blocked. Stopping further checks.");
-            clearInterval(intervalId);  // Stop the interval if IP is blocked
+    if (blockedIpInterval || !getUserIp()) return;
+    const startedAt = Date.now();
 
-            // Disable the login button
-            const loginButton = document.querySelector("button[type='submit'].btn.btn-primary");
-            if (loginButton) {
-                loginButton.disabled = true;  // Disable the button
-                loginButton.style.backgroundColor = "#ccc";  // Optional: change button color to indicate it's disabled
-                loginButton.style.cursor = "not-allowed";  // Optional: change cursor style to not-allowed
-            }
-
-            showError("Access blocked due to multiple failed attempts.");
-            
-            setTimeout(() => {
-                showError("Invalid Access Session! , Redirecting to Pin Entering Interface ...");
-                window.location.href = "https://210041258.github.io/temp-host/html's/preindex.html";
-            }, 10000);
-        } else {
-            console.log("IP is not blocked. Continuing checks...");
+    const checkBlockedIp = async () => {
+        if (Date.now() - startedAt >= SECURITY_LIMITS.blockedIpCheckMaxDurationMs) {
+            stopCheckingBlockedIp();
+            return;
         }
-    }, 5000);  // Check every 5 seconds
+        try {
+            if (!(await isIpBlocked())) return;
+            stopCheckingBlockedIp();
+            setLoginDisabled(true);
+            showError("Access blocked due to multiple failed attempts.");
+            blockedIpRedirectTimer = setTimeout(() => {
+                showError("Invalid access session. Redirecting to the PIN entry page...", SECURITY_LIMITS.redirectDelayMs);
+                window.location.href = "https://210041258.github.io/temp-host/html's/preindex.html";
+            }, SECURITY_LIMITS.redirectDelayMs);
+        } catch (error) {
+            console.error("Could not check the blocked-IP status:", error);
+            stopCheckingBlockedIp();
+            setLoginDisabled(true);
+            showError("Unable to verify access status. Please try again later.");
+        }
+    };
+
+    blockedIpInterval = setInterval(checkBlockedIp, SECURITY_LIMITS.blockedIpCheckIntervalMs);
+    void checkBlockedIp();
 }
 
+function handleLoginError(error, email) {
+    console.error("Login failed:", error);
+    const state = recordFailedLogin(email);
+    if (state.lockedUntil > Date.now()) {
+        showError(formatRemainingTime(state.lockedUntil));
+        return;
+    }
+    if (error?.code === "auth/too-many-requests") {
+        showError("Sign-in is temporarily limited. Please try again later.");
+        return;
+    }
+    showError("Unable to sign in with those credentials.");
+}
 
+loginForm.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    if (isSubmitting) return;
 
-// add the queue logining feature
+    const email = emailInput.value.trim();
+    const password = passwordInput.value;
+    if (!email || !password || email.length > 254 || password.length > 1024 || emailInput.validity.typeMismatch) {
+        showError("Enter a valid email address and password.");
+        return;
+    }
+
+    const lockUntil = getLoginLock(email);
+    if (lockUntil) {
+        showError(formatRemainingTime(lockUntil));
+        return;
+    }
+
+    isSubmitting = true;
+    setLoginDisabled(true);
+    try {
+        const accessRef = ref(database, "access");
+        const accessSnapshot = await get(accessRef);
+        const shouldConsumeAccess = accessSnapshot.exists() && accessSnapshot.val() === true;
+        if (accessSnapshot.exists() && !shouldConsumeAccess) {
+            showError("Access is currently in use. Please try again later.");
+            return;
+        }
+
+        await signInWithEmailAndPassword(auth, email, password);
+        if (shouldConsumeAccess) await set(accessRef, false);
+        clearLoginAttemptState(email);
+        loginRedirecting = true;
+        const card = document.querySelector(".card");
+        if (card) card.style.animation = "fadeOut 0.9s ease forwards";
+        setTimeout(() => {
+            window.location.href = "https://210041258.github.io/temp-host/html's/dashboard.html";
+        }, 300);
+    } catch (error) {
+        if (error?.code?.startsWith("auth/")) {
+            handleLoginError(error, email);
+        } else {
+            console.error("Could not complete login checks:", error);
+            showError("Unable to complete sign-in checks. Please try again later.");
+        }
+    } finally {
+        isSubmitting = false;
+        if (!loginRedirecting && !blockedIpRedirectTimer) setLoginDisabled(false);
+    }
+});
+
+document.addEventListener("DOMContentLoaded", () => {
+    void validatePinAndRedirect();
+});
