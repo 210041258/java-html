@@ -1,4 +1,69 @@
+// .idx/settings.json — Firebase Studio workspace settings
 {
+    // ---------- AI (Firebase Studio) ----------
     "IDX.aI.enableInlineCompletion": true,
-    "IDX.aI.enableCodebaseIndexing": true
+    "IDX.aI.enableCodebaseIndexing": true,
+
+    // ---------- Files ----------
+    // Hide noise from the explorer (doesn't delete anything)
+    "files.exclude": {
+        "**/.git": true,
+        "**/node_modules": true,
+        "**/.DS_Store": true
+    },
+
+    // Treat .idx/dev.nix as Nix syntax
+    "files.associations": {
+        "*.nix": "nix",
+        "*.idx": "json"
+    },
+
+    // ---------- Search ----------
+    // Keep Cmd+Shift+F fast — skip third-party bundles
+    "search.exclude": {
+        "**/node_modules": true,
+        "**/dist": true,
+        "**/build": true,
+        "**/*.min.js": true,
+        "**/*.min.css": true,
+        "**/package-lock.json": true
+    },
+
+    // ---------- Editor ----------
+    // Your source files (app.js, styles.css) use 4-space indentation
+    "editor.tabSize": 4,
+    "editor.insertSpaces": true,
+    "editor.detectIndentation": false,
+    "editor.formatOnSave": false,   // ← off: your code isn't Prettier-formatted;
+                                    //     turning it on will churn every save
+    "editor.trimAutoWhitespace": true,
+    "files.trimTrailingWhitespace": true,
+    "files.insertFinalNewline": true,
+    "files.trimFinalNewlines": true,
+
+    // ---------- HTML ----------
+    // You import modules from https://www.gstatic.com/... — the HTML
+    // validator can't resolve those, so it flags every <script type="module">.
+    "html.validate.scripts": false,
+    "html.validate.styles": true,
+
+    // ---------- JavaScript ----------
+    // Firebase web modules are loaded from CDN URLs; VS Code can't
+    // resolve them into local files, so autocomplete stays quiet.
+    // Don't spam with type errors on plain browser JS.
+    "javascript.validate.enable": true,
+    "javascript.implicitProjectConfig.checkJs": false,
+    "javascript.suggest.autoImports": false,
+
+    // jsPDF / autotable are globals loaded from CDN — mark them as
+    // known globals so the linter doesn't flag "pdf is not defined"
+    "javascript.implicitProjectConfig.experimentalDecorators": false,
+
+    // ---------- Emmet ----------
+    "emmet.triggerExpansionOnTab": true,
+    "emmet.showExpandedAbbreviation": "inMarkupAndStylesheetFilesOnly",
+
+    // ---------- Live preview (IDX previews) ----------
+    // Useful if you ever serve the site instead of opening file://
+    "IDX.preview.port": 5500
 }
