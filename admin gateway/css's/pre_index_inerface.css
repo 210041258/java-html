@@ -1,63 +1,228 @@
+/* ============================================================
+   Theme tokens
+   ============================================================ */
+:root {
+    --purple-50:  #F3E5F5;
+    --purple-100: #E1BEE7;
+    --purple-500: #9C27B0;
+    --purple-600: #6A0DAD;   /* primary brand */
+    --purple-700: #4B0082;   /* hover */
+    --purple-900: #280063;   /* background */
+
+    --bg:            var(--purple-900);
+    --surface:       #FFFFFF;
+    --primary:       var(--purple-600);
+    --primary-hover: var(--purple-700);
+    --primary-focus: var(--purple-500);
+    --text:          #1A1A1A;
+    --text-muted:    #5A5A5A;
+
+    --radius-card:   10px;
+    --radius-input:  6px;
+    --shadow-card:   0 4px 10px rgba(0, 0, 0, 0.20);
+    --shadow-focus:  0 0 0 3px rgba(156, 39, 176, 0.30);
+
+    --transition-fast: 150ms ease;
+    --transition-slow: 400ms ease;
+
+    --font-family: 'Playfair Display', Georgia, serif;
+    --container-max: 1200px;
+}
+
+/* ============================================================
+   Base
+   ============================================================ */
+*,
+*::before,
+*::after {
+    box-sizing: border-box;
+}
+
+html {
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+}
 
 body {
+    margin: 0;
+    min-height: 100vh;
+    min-height: 100dvh;              /* better on mobile */
     display: flex;
-    width: 1200px;
-    margin: 0 auto;
     align-items: center;
     justify-content: center;
-    min-height: 100vh;
-    background-color: #280063; /* Dark purple background */
-    font-family: 'Playfair Display', serif;
-        -webkit-text-size-adjust: 100%;
+    padding: 1rem;
+    background-color: var(--bg);
+    color: var(--text);
+    font-family: var(--font-family);
+    line-height: 1.5;
 }
+
+/* Container — replaces the fixed 1200px on body */
+.container {
+    width: 100%;
+    max-width: var(--container-max);
+    margin-inline: auto;
+}
+
+/* ============================================================
+   Table cells
+   ============================================================ */
 th {
-    text-align: -webkit-match-parent;
+    /* -webkit-match-parent is non-standard. Use 'start' for RTL-safe,
+       or 'inherit' to match the parent. */
+    text-align: start;
+    font-weight: 600;
 }
+
+/* ============================================================
+   Card
+   ============================================================ */
 .card {
-    border: none; /* Remove default card border */
-    box-shadow: 0px 4px 10px rgba(0, 0, 0, 0.2); /* Add a subtle shadow */
+    border: none;
+    border-radius: var(--radius-card);
+    background-color: var(--surface);
+    box-shadow: var(--shadow-card);
+    overflow: hidden;                /* clip children to rounded corners */
+    animation: fadeInUp var(--transition-slow) both;
 }
 
 .card-header {
-    background-color: #6A0DAD; /* Darker purple header */
-    color: white;
-    border-bottom: none; /* Remove header border */
-    border-top-left-radius: 10px; /* Round top corners of the card */
-    border-top-right-radius: 10px;
+    background-color: var(--primary);
+    color: #FFFFFF;
+    border-bottom: none;
+    padding: 1rem 1.25rem;
+    /* radius handled by .card overflow:hidden — but keep for safety
+       if the card header is used standalone */
+    border-top-left-radius: var(--radius-card);
+    border-top-right-radius: var(--radius-card);
 }
 
+/* ============================================================
+   Buttons
+   ============================================================ */
 .btn-primary {
-    background-color: #6A0DAD; /* Purple button */
-    border-color: #6A0DAD; /* Purple button border */
-}
-
-.form-control:hover {
-    border-color: #6A0DAD; /* Purple border on hover */
-    box-shadow: 0 0 5px rgba(106, 13, 173, 0.5); /* Subtle purple shadow */
+    background-color: var(--primary);
+    border-color: var(--primary);
+    color: #FFFFFF;
+    border-radius: var(--radius-input);
+    padding: 0.5rem 1.25rem;
+    font-family: inherit;
+    cursor: pointer;
+    transition:
+        background-color var(--transition-fast),
+        border-color     var(--transition-fast),
+        box-shadow       var(--transition-fast),
+        transform        var(--transition-fast);
 }
 
 .btn-primary:hover {
-    background-color: #4b0082; /* Darker purple on hover */
-    border-color: #4b0082; /* Darker purple border */
+    background-color: var(--primary-hover);
+    border-color: var(--primary-hover);
 }
 
+.btn-primary:focus-visible {
+    outline: none;
+    box-shadow: var(--shadow-focus);
+}
+
+.btn-primary:active {
+    transform: translateY(1px);
+}
+
+.btn-primary:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+    transform: none;
+}
+
+/* ============================================================
+   Form controls
+   ============================================================ */
+.form-control {
+    width: 100%;
+    padding: 0.5rem 0.75rem;
+    border: 1px solid #CFCFCF;
+    border-radius: var(--radius-input);
+    font-family: inherit;
+    font-size: 1rem;
+    color: var(--text);
+    background-color: var(--surface);
+    transition:
+        border-color var(--transition-fast),
+        box-shadow   var(--transition-fast);
+}
+
+.form-control:hover {
+    border-color: var(--primary);
+    box-shadow: 0 0 5px rgba(106, 13, 173, 0.25);
+}
+
+.form-control:focus {
+    outline: none;
+    border-color: var(--primary);
+    box-shadow: var(--shadow-focus);
+}
+
+.form-control:invalid:not(:placeholder-shown) {
+    border-color: #D32F2F;
+}
+
+/* ============================================================
+   Error message
+   ============================================================ */
 #error-message {
     display: none;
+    margin-top: 0.75rem;
+    padding: 0.5rem 0.75rem;
+    border-radius: var(--radius-input);
+    background-color: #FDECEA;
+    color: #B71C1C;
+    font-size: 0.9rem;
 }
 
-
-.card {
-    animation: fadeInUp 4s ease; /* Add animation to the card */
+#error-message.is-visible {
+    display: block;
 }
 
-
-@keyframes fadeInUp { /* Define the fadeInUp animation */
+/* ============================================================
+   Animation
+   ============================================================ */
+@keyframes fadeInUp {
     from {
         opacity: 0;
-        transform: translateY(20px); /* Start slightly below */
+        transform: translateY(20px);
     }
     to {
         opacity: 1;
-        transform: translateY(0);    /* End in normal position */
+        transform: translateY(0);
+    }
+}
+
+/* ============================================================
+   Accessibility — respect reduced motion
+   ============================================================ */
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+    }
+}
+
+/* ============================================================
+   Responsive — the original 1200px fixed body broke on smaller screens
+   ============================================================ */
+@media (max-width: 768px) {
+    :root {
+        --container-max: 100%;
+    }
+    body {
+        padding: 0.75rem;
+    }
+    .card-header {
+        padding: 0.75rem 1rem;
     }
 }
