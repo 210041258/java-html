@@ -1,38 +1,120 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/crypto-js/4.1.1/crypto-js.js"></script>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=1200, initial-scale=1.0">
-    <title>IUTIAN Book Shop PIN</title>
-    <script type="module" src="https://210041258.github.io/temp-host/js's/interface_check_up.js"></script>
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-T3c6CoIi6uLrA9TneNEoa7RxnatzjcDSCmG1MXxSR1GAsXEV/Dwwykc2MPK8M2HN" crossorigin="anonymous">
-   <link rel="stylesheet" href="https://210041258.github.io/temp-host/css's/pre_index_inerface.css">
-   <link rel="shortcut icon" href="https://210041258.github.io/temp-host/photos/a.png" type="image/x-icon">
-   <script src="https://cdnjs.cloudflare.com/ajax/libs/crypto-js/4.0.0/crypto-js.min.js"></script>
 
+    <!-- Fixed: was width=1200 which broke mobile PIN entry -->
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <meta name="description" content="IUTIAN Book Shop — administrator access gate.">
+    <meta name="robots" content="noindex, nofollow">
+    <!-- Redirect URL carries pin= and ip= — don't leak it via Referer -->
+    <meta name="referrer" content="no-referrer">
+
+    <title>IUTIAN Book Shop — Access Gate</title>
+
+    <link rel="shortcut icon"
+          href="https://210041258.github.io/temp-host/photos/a.png"
+          type="image/x-icon">
+
+    <!-- ============================================================
+         Load order matters:
+           1. CryptoJS  — defer, runs before module scripts
+           2. Bootstrap CSS
+           3. App CSS
+           4. Module scripts — run after parse, in document order
+         ============================================================ -->
+
+    <!-- Single CryptoJS version. Was: 4.1.1 in <head> AND 4.0.0 at bottom — remove the duplicate. -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/crypto-js/4.1.1/crypto-js.min.js"
+            defer></script>
+
+    <!-- Bootstrap 5.3.2 CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css"
+          rel="stylesheet"
+          integrity="sha384-T3c6CoIi6uLrA9TneNEoa7RxnatzjcDSCmG1MXxSR1GAsXEV/Dwwykc2MPK8M2HN"
+          crossorigin="anonymous">
+
+    <!-- App theme (purple card, Playfair Display, fadeInUp animation) -->
+    <link rel="stylesheet"
+          href="https://210041258.github.io/temp-host/css's/pre_index_inerface.css">
+
+    <!-- Access gate: VPN / device / location checks.
+         This file handles body visibility and blocked-state UI. -->
+    <script type="module"
+            src="https://210041258.github.io/temp-host/js's/interface_check_up.js"></script>
+
+    <!-- PIN handler: binds the submit listener on #pinForm.
+         NOTE: this file was NOT referenced in the original HTML.
+         If interface_check_up.js already imports it, this tag is a harmless
+         no-op (ES modules are singletons). If it doesn't, the form was dead. -->
+    <script type="module"
+            src="https://210041258.github.io/temp-host/js's/app.js"></script>
 </head>
+
 <body>
-    <div class="container" style="padding: 7%;">
+    <main class="container py-5">
         <div class="row justify-content-center">
-            <div class="col-md-6">
+            <div class="col-12 col-sm-10 col-md-8 col-lg-6 col-xl-5">
                 <div class="card">
-                    <div class="card-body">
-                        <h2 class="text-center mb-4">Enter Your PIN</h2>
-                        <form id="pinForm">
+                    <div class="card-body p-4">
+
+                        <h1 class="h3 text-center mb-4">Enter Your PIN</h1>
+
+                        <noscript>
+                            <div class="alert alert-warning mb-3" role="alert">
+                                JavaScript is required to verify your PIN.
+                            </div>
+                        </noscript>
+
+                        <form id="pinForm" autocomplete="off">
                             <div class="mb-3">
                                 <label for="pin" class="form-label">PIN</label>
-                                <input type="password" class="form-control" id="pin" placeholder="Enter a 4-digit PIN" 
-                                minlength="4" maxlength="4" pattern="\d{4}" required 
-                                title="Please enter exactly 4 digits for the PIN.">
-                                <div id="error-message" class="invalid-feedback"></div>
+
+                                <input
+                                    type="password"
+                                    class="form-control form-control-lg text-center"
+                                    id="pin"
+                                    name="pin"
+                                    placeholder="••••"
+                                    inputmode="numeric"
+                                    autocomplete="off"
+                                    autocapitalize="off"
+                                    spellcheck="false"
+                                    minlength="4"
+                                    maxlength="4"
+                                    pattern="[0-9]{4}"
+                                    required
+                                    aria-describedby="pinHelp error-message"
+                                    autofocus
+                                    title="Please enter exactly 4 digits for the PIN.">
+
+                                <div id="pinHelp" class="form-text text-center">
+                                    4-digit access PIN
+                                </div>
                             </div>
-                            <button type="submit" class="btn btn-primary" style="width: 100%;">Submit</button>
+
+                            <!-- Error banner. Shown/hidden by app.js via style.display.
+                                 Do NOT use .d-none — Bootstrap makes it !important
+                                 and would beat the inline display:block the JS sets. -->
+                            <div id="error-message"
+                                 class="alert alert-danger py-2 mb-3 text-center"
+                                 role="alert"
+                                 aria-live="assertive"
+                                 aria-atomic="true"
+                                 style="display: none;"></div>
+
+                            <button type="submit"
+                                    class="btn btn-primary w-100"
+                                    id="submitBtn">
+                                Submit
+                            </button>
                         </form>
+
                     </div>
                 </div>
             </div>
         </div>
-    </div>
+    </main>
 </body>
 </html>
