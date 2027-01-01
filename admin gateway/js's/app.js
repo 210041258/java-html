@@ -1750,9 +1750,8 @@ async function createPDF() {
     // Adding signature, address, and email at the end of the PDF
     const startY = doc.autoTable.previous.finalY + 10; // Position after the table
     doc.setFontSize(12);
-    doc.text("Signature: Ahmed Albreem", margin, startY + 7);
-    doc.text("Address: Gazipur - Board Bazar - IUT (PS:1701)", margin, startY + 14);
-    doc.text("Email: albreem@iut-dhaka.edu", margin, startY + 21);
+    doc.text("Signature: Ahmed ", margin, startY + 7);
+    doc.text("Address: Gazipur - Board Bazar", margin, startY + 14);
     doc.line(margin, startY + 25, pageWidth - margin, startY + 25);
     // Save the PDF
     doc.save("Book Management Report.pdf");
