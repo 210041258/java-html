@@ -1,54 +1,105 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+    <!-- ---------- Meta ---------- -->
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=1200, initial-scale=1.0">
+    <!-- FIX: was width=1200 → broke mobile entirely -->
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="color-scheme" content="light dark">
+    <meta name="description" content="IUTIAN Book Shop administrator dashboard">
     <title>IUTIAN Book Shop Dashboard</title>
-    <link rel="shortcut icon" href="https://210041258.github.io/temp-host/photos/a.png" type="image/x-icon">
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" />
-    <link rel="stylesheet" href="https://210041258.github.io/temp-host/css's/styles.css">
-    <link rel="shortcut icon" href="https://210041258.github.io/temp-host/photos/a.png" type="image/x-icon">
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.27/jspdf.plugin.autotable.min.js"></script>
 
+    <!-- ---------- Favicon (only ONCE — v1 had it twice) ---------- -->
+    <link rel="icon" type="image/png" href="https://210041258.github.io/temp-host/photos/a.png">
+    <link rel="apple-touch-icon" href="https://210041258.github.io/temp-host/photos/a.png">
+
+    <!-- ---------- Preconnect (cuts ~100ms off each CDN hit) ---------- -->
+    <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+    <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
+    <link rel="preconnect" href="https://210041258.github.io" crossorigin>
+
+    <!-- ---------- Styles ---------- -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <link href="https://210041258.github.io/temp-host/css's/styles.css" rel="stylesheet">
+
+    <!-- ---------- Third-party JS (deferred → non-blocking) ---------- -->
+    <script defer src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script defer src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script defer src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.27/jspdf.plugin.autotable.min.js"></script>
 </head>
+
 <body>
-    <div class="container">
+
+    <!-- Skip link — visible only on keyboard focus -->
+    <a class="visually-hidden-focusable" href="#content-area">Skip to content</a>
+
+    <main class="container">
+
         <div class="card rounded-corners">
             <div class="card-body text-center">
-                <h3 class="card-title">Administrator Dashboard</h3>
-                <button class="btn btn-danger" id="logoutBtn">
-                    <i class="fas fa-sign-out-alt"></i> Sign Out
-                </button>
+
+                <!-- ---------- Header ---------- -->
+                <header>
+                    <!-- h1 styled like h3 — same look, proper semantics -->
+                    <h1 class="h3 card-title mb-3">Administrator Dashboard</h1>
+
+                    <button type="button" class="btn btn-danger" id="logoutBtn">
+                        <i class="fas fa-sign-out-alt" aria-hidden="true"></i> Sign Out
+                    </button>
+                </header>
+
                 <hr>
-                <div class="list-group">
-                    <button class="list-group-item list-group-item-action" id="bookViewBtn">
-                        <i class="fas fa-book"></i> Manage Books
-                    </button>
-                    <button class="list-group-item list-group-item-action" id="couponViewBtn">
-                        <i class="fas fa-ticket-alt"></i> Manage Coupons
-                    </button>
-                    <button class="list-group-item list-group-item-action" id="notificationBtn">
-                        <i class="fas fa-bell"></i> Send Notifications
-                    </button>
-                    <button class="list-group-item list-group-item-action" id="addBalanceBtn">
-                        <i class="fas fa-plus"></i> Add Funds
-                    </button>
-                    <button class="list-group-item list-group-item-action" id="contactbtn">
-                        <i class="fas fa-envelope"></i> Customer Support
-                    </button>
-                    <button class="list-group-item list-group-item-action" id="tracker">
-                        <i class="fas fa-search"></i> Data Tracker
-                    </button>
-                </div>
+
+                <!-- Error / status banner — app.js writes to #error-message -->
+                <div id="error-message" role="alert"></div>
+
+                <!-- ---------- Section navigation ---------- -->
+                <nav aria-label="Dashboard sections">
+                    <div class="list-group">
+                        <button type="button" class="list-group-item list-group-item-action" id="bookViewBtn">
+                            <i class="fas fa-book" aria-hidden="true"></i> Manage Books
+                        </button>
+                        <button type="button" class="list-group-item list-group-item-action" id="couponViewBtn">
+                            <i class="fas fa-ticket-alt" aria-hidden="true"></i> Manage Coupons
+                        </button>
+                        <button type="button" class="list-group-item list-group-item-action" id="notificationBtn">
+                            <i class="fas fa-bell" aria-hidden="true"></i> Send Notifications
+                        </button>
+                        <button type="button" class="list-group-item list-group-item-action" id="addBalanceBtn">
+                            <i class="fas fa-plus" aria-hidden="true"></i> Add Funds
+                        </button>
+                        <button type="button" class="list-group-item list-group-item-action" id="contactbtn">
+                            <i class="fas fa-envelope" aria-hidden="true"></i> Customer Support
+                        </button>
+                        <button type="button" class="list-group-item list-group-item-action" id="tracker">
+                            <i class="fas fa-search" aria-hidden="true"></i> Data Tracker
+                        </button>
+                    </div>
+                </nav>
+
             </div>
-            
-    
-        <div id="content-area" style="display: none;" class="mt-3"></div>
-    </div>
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+        </div>
+
+        <!-- ---------- Dynamic content — rendered by app.js ---------- -->
+        <section id="content-area" class="mt-3" style="display: none;" aria-live="polite"></section>
+
+    </main>
+
+    <!-- ---------- Toast container — used by showToast() in JS ---------- -->
+    <div id="toastContainer" class="toast-container" aria-live="polite" aria-atomic="true"></div>
+
+    <!-- ---------- No-JS fallback ---------- -->
+    <noscript>
+        <div class="alert alert-warning m-3" role="alert">
+            This dashboard requires JavaScript. Please enable it in your browser.
+        </div>
+    </noscript>
+
+    <!-- ---------- Firebase + app logic ---------- -->
+    <!-- Relative paths match the original file — repo layout unchanged -->
     <script type="module" src="../js's/firebaseConfig.js"></script>
     <script type="module" src="../js's/app.js"></script>
+
 </body>
 </html>
